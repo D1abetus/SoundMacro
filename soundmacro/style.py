@@ -11,22 +11,14 @@ FONT = ["Segoe UI" if sys.platform == "win32" else "DejaVu Sans"]
 
 
 def dark_title_bar(window):
-    """Gives a window's title bar the app's own colours. Windows draws it white otherwise."""
+    """Switches a window to Windows' own dark title bar. It is white otherwise."""
     if sys.platform != "win32":
         return
     import ctypes
     from ctypes import wintypes
-
-    def colour(name):                       # "#rrggbb" to 0x00bbggrr
-        return int.from_bytes(bytes.fromhex(C[name][1:]), "little")
-    hwnd = wintypes.HWND(int(window.frame(), 16))
-    # 20: dark mode (19 before Windows 10 version 2004), 35 and 36: bar and text colour (Windows 11).
-    # A Windows version that doesn't know one of these ignores it.
-    for attribute, value in ((19, 1), (20, 1), (35, colour("bg")), (36, colour("text"))):
-        try:
-            ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, attribute, ctypes.byref(ctypes.c_int(value)), 4)
-        except OSError:
-            return
+    hwnd, on = wintypes.HWND(int(window.frame(), 16)), ctypes.c_int(1)
+    for attribute in (19, 20):              # dark mode: 19 before Windows 10 version 2004, 20 since then
+        ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, attribute, ctypes.byref(on), 4)
 
 
 def setup_style(root):
