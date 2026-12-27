@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+/dist/
+/build/work/
+/launcher/app.ico
+
+# Your own sounds, macros and settings, and downloaded updates
+/data/
+/update/
