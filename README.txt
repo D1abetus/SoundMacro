@@ -58,11 +58,12 @@ Drag the orange line to change the threshold.
 
 UPDATES
 
-A new version is a zip in the update folder. SoundMacro finds it by itself
-and installs it when you are not listening and have not used the window for
-30 seconds, or at the next start. The Update button installs it at once.
-Sounds, macros and settings stay. If a new version does not start, the
-version before it is put back.
+SoundMacro looks for a new version on GitHub when it starts and once an
+hour, and downloads it. It is installed when you are not listening and have
+not used the window for 30 seconds, or at the next start. The Update button
+installs it at once. Sounds, macros and settings stay. If a new version does
+not start, the version before it is put back. Nothing about your sounds,
+macros or settings is sent.
 
 
 GOOD TO KNOW

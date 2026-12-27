@@ -10,7 +10,29 @@ SERIES = "#5cb8ff"
 FONT = ["Segoe UI" if sys.platform == "win32" else "DejaVu Sans"]
 
 
+def dark_title_bar(window):
+    """Gives a window's title bar the app's own colours. Windows draws it white otherwise."""
+    if sys.platform != "win32":
+        return
+    import ctypes
+    from ctypes import wintypes
+
+    def colour(name):                       # "#rrggbb" to 0x00bbggrr
+        return int.from_bytes(bytes.fromhex(C[name][1:]), "little")
+    hwnd = wintypes.HWND(int(window.frame(), 16))
+    # 20: dark mode (19 before Windows 10 version 2004), 35 and 36: bar and text colour (Windows 11).
+    # A Windows version that doesn't know one of these ignores it.
+    for attribute, value in ((19, 1), (20, 1), (35, colour("bg")), (36, colour("text"))):
+        try:
+            ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, attribute, ctypes.byref(ctypes.c_int(value)), 4)
+        except OSError:
+            return
+
+
 def setup_style(root):
+    # every window: the main window, the step window and the name questions
+    for kind in ("Tk", "Toplevel"):
+        root.bind_class(kind, "<Map>", lambda e: dark_title_bar(e.widget), add="+")
     for name in ("TkDefaultFont", "TkTextFont", "TkMenuFont", "TkHeadingFont"):
         tkfont.nametofont(name).configure(family=FONT[0], size=10)
     scale = max(1.0, root.winfo_fpixels("1i") / 96.0)

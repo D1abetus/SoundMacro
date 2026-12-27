@@ -1,0 +1,46 @@
+name: Release
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: release-${{ github.ref }}
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy gcc-mingw-w64-x86-64 xvfb zstd zip unzip libpulse0 libsndfile1
+          pip install -q -r requirements.txt pytest
+      - name: Test
+        run: |
+          xvfb-run -a python -m pytest -q tests
+          xvfb-run -a python tests/gui_profiles.py
+      - name: Build
+        run: bash build/build.sh
+      - name: Publish the version if it has no release yet
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' soundmacro/__init__.py)
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "Version $version is already released."
+            exit 0
+          fi
+          printf '%s\n' "Download \`SoundMacro-$version.zip\`, extract it and open \`SoundMacro.exe\`." \
+            "Installed copies update themselves with the smaller file." > notes.md
+          # a draft first, so that apps never see a release whose files are still missing
+          gh release create "v$version" --draft --target "$GITHUB_SHA" --title "SoundMacro $version" --notes-file notes.md --generate-notes \
+            "dist/SoundMacro-$version.zip" "dist/SoundMacro-update-$version.zip"
+          gh release edit "v$version" --draft=false --latest

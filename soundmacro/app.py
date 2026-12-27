@@ -19,12 +19,12 @@ import numpy as np
 
 import updater
 
-from . import __version__
+from . import __version__, online
 from .actions import DEFAULT_STEPS, ActionRunner, describe
 from .step_dialog import StepDialog
 from .engine import (HOP, MAX_SAVE_LEN, SR, TRIM_DB, AudioService, FeatureStream, Matcher, list_inputs,
                      load_template, read_audio, similarity_track, trim_event, write_wav)
-from .style import C, SERIES, FONT, setup_style
+from .style import C, SERIES, FONT, dark_title_bar, setup_style
 from .winaudio import (bring_to_front, friendly_error, list_windows, open_source, pid_alive,
                        window_capture_supported)
 
@@ -32,6 +32,7 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(BASE_DIR, "data")
 GRAPH_FRAMES = 500          # 5 s
 UPDATE_CHECK_MS = 5000
+ONLINE_CHECK_S = 3600       # how often GitHub is asked for a new version
 UPDATE_IDLE_S = 30          # an update waits until the window has not been used for this long
 SOUND_DEFAULTS = dict(ext=".wav", enabled=True, threshold=0.75, cooldown=1.0, max_len=0.5)
 # A profile is one game or program: its sounds with their macros, and what is listened to.
@@ -128,6 +129,9 @@ class App:
         for ev in ("<Motion>", "<Button>", "<Key>", "<MouseWheel>"):
             root.bind_all(ev, self._on_use, add="+")
         self.update_job = root.after(UPDATE_CHECK_MS, self._check_update)
+        # only the packaged app updates itself, never a copy of the source code
+        if os.path.exists(os.path.join(updater.BASE, "SoundMacro.exe")) and sys.platform == "win32":
+            threading.Thread(target=self._watch_releases, daemon=True).start()
 
     @property
     def profile(self):
@@ -1103,6 +1107,21 @@ class App:
     def _on_use(self, _e=None):
         self.last_use = time.time()
 
+    @staticmethod
+    def _watch_releases():
+        """Fetches new versions from GitHub. _check_update then finds them in the update folder."""
+        last = None
+        while True:
+            try:
+                version = online.download()
+                note = f"Downloaded {version} from GitHub." if version else None
+            except Exception as e:  # noqa: BLE001 - no connection, for example. Tried again later.
+                note = f"GitHub could not be checked for updates: {e}"
+            if note and note != last:
+                updater.log(note)
+            last = note
+            time.sleep(ONLINE_CHECK_S)
+
     def _check_update(self):
         self.update_job = self.root.after(UPDATE_CHECK_MS, self._check_update)
         found = updater.pending()
@@ -1255,6 +1274,7 @@ def main(args=(), updated=None):
         if sys.platform == "win32":
             root.iconbitmap(default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "app.ico"))
         root.update_idletasks()
+        dark_title_bar(root)                # before the window is shown, so that it never flashes white
         root.minsize(root.winfo_reqwidth(), root.winfo_reqheight())
         if len(args) == 2 and args[0] == "--geometry":
             root.geometry(args[1])

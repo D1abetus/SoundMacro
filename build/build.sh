@@ -1,13 +1,13 @@
 #!/bin/bash
 # Builds the portable Windows app on Linux:
 #   dist/SoundMacro-<version>.zip         the whole app
-#   dist/update/SoundMacro-<version>.zip  the update that an installed app picks up from its update folder
+#   dist/SoundMacro-update-<version>.zip  the update that installed apps download
 # Needs: curl, unzip, zip, zstd, pip and mingw-w64 (gcc-mingw-w64-x86-64).
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 W=$ROOT/build/work; O=$W/out/SoundMacro
 VERSION=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$ROOT/soundmacro/__init__.py")
-rm -rf "$W/env" "$W/out"; mkdir -p "$W/pk" "$W/wh" "$W/env" "$O" "$ROOT/dist/update"
+rm -rf "$W/env" "$W/out"; mkdir -p "$W/pk" "$W/wh" "$W/env" "$O" "$ROOT/dist"
 
 # Python for Windows, from conda-forge
 cd "$W/pk"
@@ -38,7 +38,7 @@ mkdir update; printf 'New versions of SoundMacro go here. The app installs them 
 cd "$O"/python; rm -rf libcrypto* libssl* sqlite3.dll vcomp140.dll msvcp140_atomic_wait.dll msvcp140_codecvt_ids.dll DLLs/{_ssl,_hashlib,_sqlite3,_msi}.pyd Lib/sqlite3 Lib/site-packages/numpy/f2py tcl/tk8.6/demos tcl/tcl8.6/tzdata tcl/tcl8.6/msgs
 find Lib/site-packages \( -name '*.pyi' -o -name '*.lib' -o -name '*.a' \) -delete
 
-cd "$W/out"; rm -f "$ROOT/dist/SoundMacro-$VERSION.zip" "$ROOT/dist/update/SoundMacro-$VERSION.zip"
+cd "$W/out"; rm -f "$ROOT/dist/SoundMacro-$VERSION.zip" "$ROOT/dist/SoundMacro-update-$VERSION.zip"
 zip -qr9 "$ROOT/dist/SoundMacro-$VERSION.zip" SoundMacro
-cd SoundMacro; zip -qr9 "$ROOT/dist/update/SoundMacro-$VERSION.zip" soundmacro README.txt
+cd SoundMacro; zip -qr9 "$ROOT/dist/SoundMacro-update-$VERSION.zip" soundmacro README.txt
 echo "Built version $VERSION in $ROOT/dist"
